@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  mysql-db:
+    image: mysql:8
+    container_name: mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: 9712
+      MYSQL_DATABASE: coveragex_todo
+    ports:
+      - "3307:3306"
+    networks:
+      - coveragex-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 5
+
+  backend:
+    image: coveragex-backend
+    container_name: coveragex-backend
+    build:
+      context: ./to-do-app-backend # Path to backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/coveragex_todo?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 9712
+    networks:
+      - coveragex-network
+
+  frontend:
+    image: todo-app
+    container_name: todo-frontend
+    build:
+      context: ./to-do-app-frontEnd  # Path to front-end
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_BACKEND_URL: http://coveragex-backend:8080
+    depends_on:
+      - backend
+    networks:
+      - coveragex-network
+
+networks:
+  coveragex-network:
+    driver: bridge
